@@ -26,7 +26,7 @@
                 </div>
                 <div>
                     <div class="font-black text-white leading-none">에테르 던전 100F</div>
-                    <div class="text-[10px] text-amber-300 mt-0.5">10s/층 · 4장비 T1~T10 · 5티어 패시브 · 3지선다</div>
+                    <div class="text-[10px] text-amber-300 mt-0.5">무제한 · 4장비 T1~T10 · 5티어 패시브 · 3지선다</div>
                 </div>
             </div>
 
@@ -35,7 +35,7 @@
                     층 <span id="ui-floor" class="text-indigo-300">1</span><span class="text-slate-500">/100</span>
                 </div>
                 <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-sky-500/40 font-bold">
-                    시간 <span id="ui-timer" class="text-sky-300">10.0</span>s
+                    경과 <span id="ui-timer" class="text-sky-300">0.0</span>s
                 </div>
                 <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-emerald-500/40 font-bold text-emerald-300">
                     HP <span id="ui-hp">100</span>/<span id="ui-maxhp">100</span>
@@ -61,23 +61,30 @@
 
     <main class="max-w-7xl mx-auto px-3 pt-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
         <section class="lg:col-span-8 space-y-3">
-            <div class="glass rounded-2xl p-2.5 relative">
-                <canvas id="dungeonCanvas" width="760" height="340"></canvas>
+            <div class="glass rounded-2xl p-2.5 relative space-y-2">
+                <canvas id="dungeonCanvas" width="760" height="350"></canvas>
 
-                <!-- 3지선다 보상 모달 -->
-                <div id="choice-modal" class="hidden absolute inset-0 bg-slate-950/95 rounded-2xl p-3.5 flex flex-col justify-center">
-                    <div class="text-center mb-2.5">
-                        <div id="choice-title" class="text-lg sm:text-xl font-black text-amber-300">층 클리어! 보상 3지선다</div>
-                        <div id="choice-sub" class="text-xs text-slate-400">선택 시 예상 스탯 변화(Δ)를 확인하세요 (단축키 1·2·3)</div>
+                <!-- 전투 하단 HP 비교 게이지 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 px-1 pb-0.5 text-xs">
+                    <div class="rounded-xl bg-slate-950/80 border border-emerald-500/30 p-2">
+                        <div class="flex justify-between items-center font-bold mb-1">
+                            <span class="text-emerald-300"><i class="fa-solid fa-heart mr-1"></i>내 체력</span>
+                            <span id="bar-hp-text" class="font-mono text-white">0 / 0 (100%)</span>
+                        </div>
+                        <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+                            <div id="bar-hp-fill" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-75" style="width:100%"></div>
+                        </div>
                     </div>
-                    <div id="choice-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
-                </div>
 
-                <!-- 종료 오버레이 -->
-                <div id="end-modal" class="hidden absolute inset-0 bg-slate-950/95 rounded-2xl p-5 flex flex-col items-center justify-center text-center">
-                    <div id="end-title" class="text-2xl sm:text-3xl font-black text-amber-300 mb-1">100층 돌파!</div>
-                    <div id="end-desc" class="text-sm text-slate-300 mb-4"></div>
-                    <button onclick="resetRun()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black">새 등반 시작</button>
+                    <div class="rounded-xl bg-slate-950/80 border border-rose-500/30 p-2">
+                        <div class="flex justify-between items-center font-bold mb-1">
+                            <span id="bar-mob-label" class="text-rose-300"><i class="fa-solid fa-skull mr-1"></i>1층 마물</span>
+                            <span id="bar-mob-text" class="font-mono text-white">0 / 0 (100%)</span>
+                        </div>
+                        <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+                            <div id="bar-mob-fill" class="h-full bg-gradient-to-r from-rose-600 to-amber-400 transition-all duration-75" style="width:100%"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -124,9 +131,28 @@
         </aside>
     </main>
 
+    <!-- 3지선다 보상 모달 (모바일 대응 전체 오버레이 + 스크롤) -->
+    <div id="choice-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm p-3 sm:p-5 flex items-center justify-center overflow-y-auto">
+        <div class="w-full max-w-4xl max-h-[92dvh] overflow-y-auto glass rounded-2xl p-3.5 sm:p-5 my-auto border border-amber-400/30">
+            <div class="text-center mb-3">
+                <div id="choice-title" class="text-base sm:text-xl font-black text-amber-300">층 클리어! 보상 3지선다</div>
+                <div id="choice-sub" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">선택 시 예상 스탯 변화(Δ)를 확인하세요 (단축키 1·2·3)</div>
+            </div>
+            <div id="choice-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- 종료 오버레이 -->
+    <div id="end-modal" class="hidden fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-sm p-5 flex items-center justify-center">
+        <div class="glass rounded-2xl p-6 max-w-md w-full text-center border border-slate-700">
+            <div id="end-title" class="text-2xl sm:text-3xl font-black text-amber-300 mb-1">100층 돌파!</div>
+            <div id="end-desc" class="text-sm text-slate-300 mb-5"></div>
+            <button onclick="resetRun()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black">새 등반 시작</button>
+        </div>
+    </div>
+
     <script>
         const MAX_FLOOR = 100;
-        const FLOOR_TIME = 10.0;
         const SPEEDS = [1, 2, 4, 8];
 
         const TIERS = [
@@ -162,7 +188,7 @@
         const canvas = document.getElementById('dungeonCanvas');
         const ctx = canvas.getContext('2d');
 
-        let floor, timer, speedIdx, paused, waitingChoice, finished;
+        let floor, elapsed, speedIdx, paused, waitingChoice, finished;
         let gold, tickets, hp, maxHp, equip, enhLv, passives, choices;
         let mob, atkCd, mobAtkCd, hitFlash, procFlash, screenShake, heroDash, mobKnock, bgScroll;
         let slashes, particles, floats, embers, lastFrame;
@@ -190,17 +216,16 @@
 
         function getMobForFloor(f) {
             const isBoss = f % 10 === 0;
-            // 1~5층 구간은 부드럽게 시작하고 고층에서 가속
-            const earlyEase = f <= 5 ? 0.72 + (f - 1) * 0.07 : 1.0;
+            const earlyEase = f <= 5 ? 0.78 + (f - 1) * 0.055 : 1.0;
             const scale = Math.pow(1.135, f - 1) * (f >= 50 ? Math.pow(1.06, f - 50) : 1) * earlyEase;
-            const mhp = Math.round(115 * scale * (f === 100 ? 12 : isBoss ? 3.2 : 1));
+            const mhp = Math.round(280 * scale * (f === 100 ? 11 : isBoss ? 3.2 : 1));
             const atkScale = f <= 5 ? 0.65 + (f - 1) * 0.0875 : 1.0;
             return {
                 name: f === 100 ? '최종 군주 에테르' : isBoss ? `${f}층 수호자` : `${f}층 마물`,
                 isBoss,
                 hp: mhp,
                 maxHp: mhp,
-                atk: Math.round(7.5 * Math.pow(1.12, f - 1) * atkScale * (isBoss ? 1.5 : 1))
+                atk: Math.round(7.2 * Math.pow(1.115, f - 1) * atkScale * (isBoss ? 1.45 : 1))
             };
         }
 
@@ -265,9 +290,9 @@
             const defAmp = 1 - defRedPct / 100;
             const lifeStealPct = (pasObj.lifesteal || 0) * 1.2;
             const lifeSteal = lifeStealPct / 100;
-            const aspd = (1.35 + (pasObj.atk_spd || 0) * 0.16) * (0.95 + (rMult * 0.03) + (rEnh - 1) * 0.25);
+            const aspd = (1.25 + (pasObj.atk_spd || 0) * 0.16) * (0.95 + (rMult * 0.03) + (rEnh - 1) * 0.25);
             const critRate = Math.min(1, 0.15 + (pasObj.crit_rate || 0) * 0.10);
-            const critMult = 1.85 + (pasObj.crit_dmg || 0) * 0.35;
+            const critMult = 1.80 + (pasObj.crit_dmg || 0) * 0.35;
 
             const pasAmpMult = 1 + (pasObj.atk_amp || 0) * 0.20;
             const relicAmpMult = (1.0 + uMult * 0.06) * uEnh;
@@ -276,8 +301,8 @@
             const procStacks = pasObj.proc_10x || 0;
             const procChance = procStacks > 0 ? Math.min(1, 0.01 + (procStacks - 1) * 0.02) : 0;
 
-            const calcMaxHp = Math.round(220 * aMult * aEnh * (1 + (pasObj.def_amp || 0) * 0.15));
-            const baseAtk = (36 * wMult * wEnh + 12 * aMult * aEnh + 14 * uMult * uEnh) * totalAmpMult;
+            const calcMaxHp = Math.round(240 * aMult * aEnh * (1 + (pasObj.def_amp || 0) * 0.15));
+            const baseAtk = (32 * wMult * wEnh + 10 * aMult * aEnh + 12 * uMult * uEnh) * totalAmpMult;
             const dps = baseAtk * aspd;
 
             return {
@@ -289,9 +314,7 @@
             };
         }
 
-        function getStats() {
-            return computeStats(equip, enhLv, passives);
-        }
+        function getStats() { return computeStats(equip, enhLv, passives); }
 
         function previewChoiceDelta(c) {
             const curSt = getStats();
@@ -300,52 +323,31 @@
 
             if (c.kind === 'gear') {
                 const cur = equip[c.slot.key];
-                if (!cur || c.tierObj.tier > cur.tier) {
-                    simEq[c.slot.key] = { ...c.tierObj };
-                } else {
-                    return {
-                        lines: [`분해 골드 +${c.tierObj.salvage.toLocaleString('ko-KR')}G (현재 T${cur.tier} 유지)`],
-                        dpsPct: 0
-                    };
-                }
-            } else if (c.kind === 'passive') {
-                simPas[c.passive.id] = (simPas[c.passive.id] || 0) + 1;
-            } else if (c.kind === 'ticket') {
-                return { lines: [`무료 강화권 보유량 +${c.count}장`], dpsPct: 0 };
-            } else {
-                return { lines: ['스탯 변화 없음'], dpsPct: 0 };
-            }
+                if (!cur || c.tierObj.tier > cur.tier) simEq[c.slot.key] = { ...c.tierObj };
+                else return { lines: [`분해 골드 +${c.tierObj.salvage.toLocaleString('ko-KR')}G (현재 T${cur.tier} 유지)`] };
+            } else if (c.kind === 'passive') simPas[c.passive.id] = (simPas[c.passive.id] || 0) + 1;
+            else if (c.kind === 'ticket') return { lines: [`무료 강화권 보유량 +${c.count}장`] };
+            else return { lines: ['스탯 변화 없음'] };
 
             const nextSt = computeStats(simEq, enhLv, simPas);
             const dpsRatio = curSt.dps > 0 ? ((nextSt.dps - curSt.dps) / curSt.dps) * 100 : 0;
             const lines = [];
-
             if (c.kind === 'gear') {
                 const oldT = equip[c.slot.key]?.tier || 0;
                 lines.push(`등급 T${oldT || '-'} → T${c.tierObj.tier} (분해시 ${c.tierObj.salvage.toLocaleString('ko-KR')}G)`);
                 lines.push(`DPS ${dpsRatio >= 0 ? '+' : ''}${dpsRatio.toFixed(1)}% · HP ${nextSt.calcMaxHp >= curSt.calcMaxHp ? '+' : ''}${(nextSt.calcMaxHp - curSt.calcMaxHp).toLocaleString('ko-KR')}`);
             } else if (c.kind === 'passive') {
                 const id = c.passive.id;
-                if (id === 'proc_10x') {
-                    const before = curSt.procChance * 100;
-                    const after = nextSt.procChance * 100;
-                    lines.push(`10배 확률 ${before.toFixed(0)}% → ${after.toFixed(0)}% (배율 10x 고정)`);
-                } else if (id === 'atk_amp') {
-                    lines.push(`증폭 ${curSt.totalAmpMult.toFixed(2)}x → ${nextSt.totalAmpMult.toFixed(2)}x`);
-                } else if (id === 'def_amp') {
-                    lines.push(`피해감소 ${curSt.defRedPct}% → ${nextSt.defRedPct}% · HP +${(nextSt.calcMaxHp - curSt.calcMaxHp).toLocaleString('ko-KR')}`);
-                } else if (id === 'lifesteal') {
-                    lines.push(`흡혈 ${curSt.lifeStealPct.toFixed(1)}% → ${nextSt.lifeStealPct.toFixed(1)}%`);
-                } else if (id === 'atk_spd') {
-                    lines.push(`공속 ${curSt.aspd.toFixed(2)}/s → ${nextSt.aspd.toFixed(2)}/s`);
-                } else if (id === 'crit_rate') {
-                    lines.push(`치확 ${(curSt.critRate*100).toFixed(0)}% → ${(nextSt.critRate*100).toFixed(0)}%`);
-                } else if (id === 'crit_dmg') {
-                    lines.push(`치피 ${(curSt.critMult*100).toFixed(0)}% → ${(nextSt.critMult*100).toFixed(0)}%`);
-                }
+                if (id === 'proc_10x') lines.push(`10배 확률 ${(curSt.procChance*100).toFixed(0)}% → ${(nextSt.procChance*100).toFixed(0)}% (10x 고정)`);
+                else if (id === 'atk_amp') lines.push(`증폭 ${curSt.totalAmpMult.toFixed(2)}x → ${nextSt.totalAmpMult.toFixed(2)}x`);
+                else if (id === 'def_amp') lines.push(`피해감소 ${curSt.defRedPct}% → ${nextSt.defRedPct}% · HP +${(nextSt.calcMaxHp - curSt.calcMaxHp).toLocaleString('ko-KR')}`);
+                else if (id === 'lifesteal') lines.push(`흡혈 ${curSt.lifeStealPct.toFixed(1)}% → ${nextSt.lifeStealPct.toFixed(1)}%`);
+                else if (id === 'atk_spd') lines.push(`공속 ${curSt.aspd.toFixed(2)}/s → ${nextSt.aspd.toFixed(2)}/s`);
+                else if (id === 'crit_rate') lines.push(`치확 ${(curSt.critRate*100).toFixed(0)}% → ${(nextSt.critRate*100).toFixed(0)}%`);
+                else if (id === 'crit_dmg') lines.push(`치피 ${(curSt.critMult*100).toFixed(0)}% → ${(nextSt.critMult*100).toFixed(0)}%`);
                 if (Math.abs(dpsRatio) >= 0.1) lines.push(`DPS ${dpsRatio >= 0 ? '+' : ''}${dpsRatio.toFixed(1)}%`);
             }
-            return { lines, dpsPct: dpsRatio };
+            return { lines };
         }
 
         function spawnBurst(x, y, color, count, speed = 170) {
@@ -379,20 +381,20 @@
             const isTripleDud = list.every(c => c.kind === 'dud');
             document.getElementById('choice-title').textContent = isTripleDud ? '💀 전설의 3꽝! 오늘 운은 여기까지...' : `${floor}층 클리어! 보상 3지선다`;
             const wrap = document.getElementById('choice-cards');
-            wrap.className = `grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${isTripleDud ? 'shake' : ''}`;
+            wrap.className = `grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5 ${isTripleDud ? 'shake' : ''}`;
             wrap.innerHTML = list.map((c, idx) => {
                 const tag = c.kind === 'gear' ? `장비 · T${c.tierObj.tier}` : c.kind === 'ticket' ? '강화권' : c.kind === 'passive' ? `패시브 · ${c.passive.tierLabel}` : '꽝';
                 const delta = previewChoiceDelta(c);
                 const deltaHtml = delta.lines.map(l => `<div class="text-[11px] font-mono ${l.includes('+') || l.includes('→ T') ? 'text-emerald-300' : 'text-slate-300'}">${l}</div>`).join('');
-                return `<button onclick="pickChoice(${idx})" class="text-left rounded-xl p-3 bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-400 transition flex flex-col justify-between gap-2 ${c.tierObj?.tier === 10 ? 't10-glow' : ''}">
+                return `<button onclick="pickChoice(${idx})" class="text-left rounded-xl p-2.5 sm:p-3 bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-400 transition flex flex-col justify-between gap-1.5 ${c.tierObj?.tier === 10 ? 't10-glow' : ''}">
                     <div>
-                        <div class="flex items-center justify-between text-[11px] mb-1">
+                        <div class="flex items-center justify-between text-[11px] mb-0.5">
                             <span style="color:${c.color}" class="font-black">${tag}</span>
                             <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">[${idx + 1}]</span>
                         </div>
-                        <div class="font-black text-white text-sm">${c.title}</div>
+                        <div class="font-black text-white text-sm leading-snug">${c.title}</div>
                         <div class="text-[11px] text-slate-400 mt-0.5">${c.sub}</div>
-                        <div class="mt-2 pt-1.5 border-t border-slate-800 space-y-0.5">${deltaHtml}</div>
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-800 space-y-0.5">${deltaHtml}</div>
                     </div>
                     <div class="text-[11px] text-amber-300 font-bold">선택하기</div>
                 </button>`;
@@ -427,7 +429,7 @@
                 document.getElementById('end-modal').classList.remove('hidden');
                 return;
             }
-            floor += 1; timer = FLOOR_TIME; mob = getMobForFloor(floor);
+            floor += 1; elapsed = 0; mob = getMobForFloor(floor);
             const st = getStats(); maxHp = st.calcMaxHp; hp = Math.min(maxHp, hp + Math.round(maxHp * 0.25));
             renderAll();
         }
@@ -440,7 +442,7 @@
                 if (e.y < 0) e.y = canvas.height;
             }
             if (paused || waitingChoice || finished) return;
-            timer -= dt;
+            elapsed += dt;
             const st = getStats();
             maxHp = st.calcMaxHp;
             if (hp > maxHp) hp = maxHp;
@@ -463,13 +465,13 @@
                 hitFlash = is10x ? 1 : 0.45;
                 if (isCrit) screenShake = Math.max(screenShake, 5);
 
-                slashes.push({ x: mobX - 10, y: 195, color: is10x ? '#facc15' : weaponColor, life: 0.22, scale: is10x ? 2.1 : isCrit ? 1.45 : 1.0 });
-                spawnBurst(mobX, 195, is10x ? '#facc15' : isCrit ? '#fb7185' : weaponColor, is10x ? 26 : isCrit ? 12 : 6, is10x ? 270 : 140);
+                slashes.push({ x: mobX - 10, y: 205, color: is10x ? '#facc15' : weaponColor, life: 0.22, scale: is10x ? 2.1 : isCrit ? 1.45 : 1.0 });
+                spawnBurst(mobX, 205, is10x ? '#facc15' : isCrit ? '#fb7185' : weaponColor, is10x ? 26 : isCrit ? 12 : 6, is10x ? 270 : 140);
 
                 if (st.lifeSteal > 0) {
                     const heal = dmg * st.lifeSteal;
                     hp = Math.min(maxHp, hp + heal);
-                    spawnBurst(190, 195, '#4ade80', 4, 80);
+                    spawnBurst(190, 205, '#4ade80', 4, 80);
                 }
                 floats.push({
                     x: mobX + (Math.random() * 44 - 22), y: 120,
@@ -485,10 +487,11 @@
                 const taken = Math.max(1, Math.round(mob.atk * st.defAmp));
                 hp -= taken;
                 screenShake = Math.max(screenShake, mob.isBoss ? 9 : 4);
-                slashes.push({ x: 195, y: 195, color: '#ef4444', life: 0.2, scale: mob.isBoss ? 1.5 : 1.0 });
+                slashes.push({ x: 195, y: 205, color: '#ef4444', life: 0.2, scale: mob.isBoss ? 1.5 : 1.0 });
                 floats.push({ x: 190, y: 135, text: `-${taken}`, color: '#fca5a5', life: 0.65, big: false });
                 if (hp <= 0) {
                     hp = 0; finished = true;
+                    renderHUD(st);
                     document.getElementById('end-title').textContent = '💀 체력 소진 (등반 실패)';
                     document.getElementById('end-desc').textContent = `${floor}층 ${mob.name} 앞에서 쓰러졌습니다.`;
                     document.getElementById('end-modal').classList.remove('hidden');
@@ -499,19 +502,11 @@
             if (mob.hp <= 0) {
                 const reward = 35 + floor * 5 + (mob.isBoss ? 140 : 0);
                 gold += reward;
-                spawnBurst(mobX, 195, mob.isBoss ? '#facc15' : '#fb923c', 22, 210);
-                addLog(`${mob.name} 처치! +${reward}G`, '#4ade80');
+                spawnBurst(mobX, 205, mob.isBoss ? '#facc15' : '#fb923c', 22, 210);
+                addLog(`${mob.name} 처치! (${elapsed.toFixed(1)}s) +${reward}G`, '#4ade80');
                 waitingChoice = true;
                 buildChoices();
                 renderAll();
-                return;
-            }
-
-            if (timer <= 0) {
-                finished = true;
-                document.getElementById('end-title').textContent = '⏱️ 제한시간 초과';
-                document.getElementById('end-desc').textContent = `${floor}층 ${mob.name} 잔여 HP ${Math.max(0, mob.hp).toLocaleString('ko-KR')}`;
-                document.getElementById('end-modal').classList.remove('hidden');
                 return;
             }
 
@@ -524,6 +519,21 @@
             particles = particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; return (p.life -= dt) > 0; });
             floats = floats.filter(f => { f.y -= 42 * dt; return (f.life -= dt) > 0; });
             renderHUD(st);
+        }
+
+        function drawHpBar(x, y, w, h, cur, max, color, label) {
+            const ratio = Math.max(0, Math.min(1, cur / Math.max(1, max)));
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+            ctx.fillRect(x - w / 2, y, w, h);
+            ctx.fillStyle = color;
+            ctx.fillRect(x - w / 2, y, w * ratio, h);
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x - w / 2, y, w, h);
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 11px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${label} ${Math.max(0, Math.ceil(cur)).toLocaleString('ko-KR')}/${max.toLocaleString('ko-KR')} (${Math.round(ratio * 100)}%)`, x, y - 6);
         }
 
         function draw() {
@@ -542,13 +552,13 @@
                 ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
             }
 
-            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 240, canvas.width, 100);
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 255, canvas.width, 95);
             ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
             for (let x = -bgScroll; x < canvas.width; x += 48) {
-                ctx.beginPath(); ctx.moveTo(x, 240); ctx.lineTo(x - 16, canvas.height); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x, 255); ctx.lineTo(x - 16, canvas.height); ctx.stroke();
             }
 
-            const hx = 190 + heroDash * 165, hy = 195;
+            const hx = 190 + heroDash * 165, hy = 212;
             const wTier = equip.weapon ? equip.weapon.tier : 1;
             const wColor = equip.weapon ? equip.weapon.color : '#38bdf8';
             if (wTier >= 6) {
@@ -560,8 +570,9 @@
             ctx.strokeStyle = wColor; ctx.lineWidth = 3; ctx.stroke();
             ctx.fillStyle = '#0f172a'; ctx.font = '900 13px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
             ctx.fillText('모험가', hx, hy + 5);
+            drawHpBar(hx, hy - 58, 178, 13, hp, maxHp, '#22c55e', '내 HP');
 
-            const mx = 565 + mobKnock, my = 195, mr = mob.isBoss ? 54 : 38;
+            const mx = 565 + mobKnock, my = 212, mr = mob.isBoss ? 54 : 38;
             if (mob.isBoss) {
                 ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)'; ctx.lineWidth = 3;
                 ctx.beginPath(); ctx.arc(mx, my, mr + 10 + Math.sin(performance.now() * 0.012) * 5, 0, Math.PI * 2); ctx.stroke();
@@ -570,6 +581,7 @@
             ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#090d16'; ctx.font = '900 12px "Noto Sans KR", sans-serif';
             ctx.fillText(mob.isBoss ? 'BOSS' : 'MOB', mx, my + 4);
+            drawHpBar(mx, my - mr - 24, 226, 13, mob.hp, mob.maxHp, mob.isBoss ? '#facc15' : '#ef4444', mob.name);
 
             if (procFlash > 0) {
                 ctx.strokeStyle = `rgba(250, 204, 21, ${procFlash})`; ctx.lineWidth = 8;
@@ -586,13 +598,6 @@
             }
             ctx.globalAlpha = 1;
 
-            const bw = 240, bx = 565 - bw / 2, by = my - mr - 30;
-            ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by, bw, 11);
-            ctx.fillStyle = mob.isBoss ? '#facc15' : '#ef4444';
-            ctx.fillRect(bx, by, bw * Math.max(0, mob.hp / mob.maxHp), 11);
-            ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
-            ctx.fillText(`${mob.name} · ${Math.max(0, mob.hp).toLocaleString('ko-KR')}`, 565, by - 7);
-
             for (const f of floats) {
                 ctx.font = f.big ? '900 18px "Noto Sans KR", sans-serif' : '800 14px "Noto Sans KR", sans-serif';
                 ctx.fillStyle = f.color; ctx.globalAlpha = Math.max(0, f.life / 0.85);
@@ -603,13 +608,25 @@
         }
 
         function renderHUD(st) {
+            const curHp = Math.max(0, Math.ceil(hp));
+            const mobHp = Math.max(0, Math.ceil(mob.hp));
+            const hpPct = Math.round((curHp / Math.max(1, maxHp)) * 100);
+            const mobPct = Math.round((mobHp / Math.max(1, mob.maxHp)) * 100);
+
             document.getElementById('ui-floor').textContent = floor;
-            document.getElementById('ui-timer').textContent = Math.max(0, timer).toFixed(1);
-            document.getElementById('ui-hp').textContent = Math.ceil(hp).toLocaleString('ko-KR');
+            document.getElementById('ui-timer').textContent = elapsed.toFixed(1);
+            document.getElementById('ui-hp').textContent = curHp.toLocaleString('ko-KR');
             document.getElementById('ui-maxhp').textContent = maxHp.toLocaleString('ko-KR');
             document.getElementById('ui-dps').textContent = Math.round(st.dps).toLocaleString('ko-KR');
             document.getElementById('ui-gold').textContent = Math.floor(gold).toLocaleString('ko-KR');
             document.getElementById('ui-tickets').textContent = tickets;
+
+            document.getElementById('bar-hp-text').textContent = `${curHp.toLocaleString('ko-KR')} / ${maxHp.toLocaleString('ko-KR')} (${hpPct}%)`;
+            document.getElementById('bar-hp-fill').style.width = `${hpPct}%`;
+
+            document.getElementById('bar-mob-label').innerHTML = `<i class="fa-solid fa-skull mr-1"></i>${mob.name}`;
+            document.getElementById('bar-mob-text').textContent = `${mobHp.toLocaleString('ko-KR')} / ${mob.maxHp.toLocaleString('ko-KR')} (${mobPct}%)`;
+            document.getElementById('bar-mob-fill').style.width = `${mobPct}%`;
         }
 
         function renderAll() {
@@ -675,7 +692,7 @@
         function cycleSpeed() { speedIdx = (speedIdx + 1) % SPEEDS.length; document.getElementById('btn-speed').textContent = `${SPEEDS[speedIdx]}x`; }
 
         function resetRun() {
-            floor = 1; timer = FLOOR_TIME; speedIdx = 0; paused = false; waitingChoice = false; finished = false;
+            floor = 1; elapsed = 0; speedIdx = 0; paused = false; waitingChoice = false; finished = false;
             gold = 180; tickets = 0; equip = {}; enhLv = { weapon:0, armor:0, ring:0, relic:0 }; passives = {}; choices = [];
             mob = getMobForFloor(1);
             const st = getStats(); maxHp = st.calcMaxHp; hp = maxHp;
@@ -686,7 +703,7 @@
             document.getElementById('btn-pause').textContent = '일시정지';
             document.getElementById('btn-speed').textContent = '1x';
             document.getElementById('log-box').innerHTML = '';
-            addLog('100층 던전 등반 시작! (초반 밸런스 상향 적용)', '#facc15');
+            addLog('100층 던전 등반 시작! (제한시간 없음)', '#facc15');
             renderAll();
         }
 
