@@ -26,7 +26,7 @@
                 </div>
                 <div>
                     <div class="font-black text-white leading-none">에테르 던전 100F</div>
-                    <div class="text-[10px] text-amber-300 mt-0.5">무제한 · 층별 풀피 · 4장비 T1~T10 · 3지선다</div>
+                    <div class="text-[10px] text-amber-300 mt-0.5">무제한 · 층별 풀피 · 4장비 T1~T10</div>
                 </div>
             </div>
 
@@ -52,6 +52,7 @@
             </div>
 
             <div class="flex items-center gap-1.5">
+                <button id="btn-reopen-choice" onclick="reopenChoiceModal()" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs animate-pulse">3지선다 열기</button>
                 <button id="btn-pause" onclick="togglePause()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs">일시정지</button>
                 <button id="btn-speed" onclick="cycleSpeed()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-black text-xs">1x</button>
                 <button onclick="resetRun()" class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 font-bold text-xs text-white">재시작</button>
@@ -131,13 +132,19 @@
         </aside>
     </main>
 
-    <!-- 3지선다 보상 모달 (모바일 대응 전체 오버레이 + 스크롤) -->
-    <div id="choice-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm p-3 sm:p-5 flex items-center justify-center overflow-y-auto">
-        <div class="w-full max-w-4xl max-h-[92dvh] overflow-y-auto glass rounded-2xl p-3.5 sm:p-5 my-auto border border-amber-400/30">
-            <div class="text-center mb-3">
-                <div id="choice-title" class="text-base sm:text-xl font-black text-amber-300">층 클리어! 보상 3지선다</div>
-                <div id="choice-sub" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">선택 시 예상 스탯 변화(Δ)를 확인하세요 (단축키 1·2·3)</div>
+    <!-- 3지선다 보상 모달 (접기 후 강화 → 채용 시 즉시 다음 층 진행) -->
+    <div id="choice-modal" class="hidden fixed inset-0 z-50 bg-slate-950/88 backdrop-blur-sm p-3 sm:p-5 flex items-center justify-center overflow-y-auto">
+        <div class="w-full max-w-4xl max-h-[92dvh] overflow-y-auto glass rounded-2xl p-3.5 sm:p-5 my-auto border border-amber-400/30 space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex-1 text-center">
+                    <div id="choice-title" class="text-base sm:text-xl font-black text-amber-300">층 클리어! 보상 3지선다</div>
+                    <div id="choice-sub" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">접기 후 강화하고, 하나를 채용하면 바로 다음 층으로 진행합니다 (단축키 1·2·3)</div>
+                </div>
+                <button onclick="minimizeChoiceModal()" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold text-xs border border-amber-400/40">
+                    <i class="fa-solid fa-compress mr-1"></i>3지선다 접기
+                </button>
             </div>
+
             <div id="choice-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5"></div>
         </div>
     </div>
@@ -413,10 +420,25 @@
                         <div class="text-[11px] text-slate-400 mt-0.5">${c.sub}</div>
                         <div class="mt-1.5 pt-1.5 border-t border-slate-800 space-y-0.5">${deltaHtml}</div>
                     </div>
-                    <div class="text-[11px] text-amber-300 font-bold">선택하기</div>
+                    <div class="text-[11px] text-amber-300 font-bold">채용하기</div>
                 </button>`;
             }).join('');
             document.getElementById('choice-modal').classList.remove('hidden');
+            document.getElementById('btn-reopen-choice').classList.add('hidden');
+        }
+
+        function minimizeChoiceModal() {
+            if (!waitingChoice) return;
+            document.getElementById('choice-modal').classList.add('hidden');
+            document.getElementById('btn-reopen-choice').classList.remove('hidden');
+            addLog('3지선다 접힘 — 강화 후 상단 [3지선다 열기]에서 채용하세요.', '#fbbf24');
+        }
+
+        function reopenChoiceModal() {
+            if (!waitingChoice) return;
+            document.getElementById('choice-modal').classList.remove('hidden');
+            document.getElementById('btn-reopen-choice').classList.add('hidden');
+            renderAll();
         }
 
         function pickChoice(idx) {
@@ -444,7 +466,9 @@
             } else addLog('꽝 선택...', '#64748b');
 
             waitingChoice = false;
+            choices = [];
             document.getElementById('choice-modal').classList.add('hidden');
+            document.getElementById('btn-reopen-choice').classList.add('hidden');
             if (floor >= MAX_FLOOR) {
                 finished = true;
                 document.getElementById('end-title').textContent = '🎉 100층 던전 클리어!';
@@ -454,7 +478,9 @@
             }
             floor += 1; elapsed = 0; mob = getMobForFloor(floor);
             const st = getStats(); maxHp = st.calcMaxHp; hp = maxHp;
-            addLog(`체력 완전 회복 (${maxHp.toLocaleString('ko-KR')} / ${maxHp.toLocaleString('ko-KR')})`, '#4ade80');
+            paused = false;
+            document.getElementById('btn-pause').textContent = '일시정지';
+            addLog(`채용 완료 → ${floor}층 진행! (풀피 ${maxHp.toLocaleString('ko-KR')})`, '#4ade80');
             renderAll();
         }
 
@@ -724,11 +750,12 @@
             atkCd = 0; mobAtkCd = 1.65; hitFlash = 0; procFlash = 0; screenShake = 0; heroDash = 0; mobKnock = 0; bgScroll = 0;
             slashes = []; particles = []; floats = []; initEmbers();
             document.getElementById('choice-modal').classList.add('hidden');
+            document.getElementById('btn-reopen-choice').classList.add('hidden');
             document.getElementById('end-modal').classList.add('hidden');
             document.getElementById('btn-pause').textContent = '일시정지';
             document.getElementById('btn-speed').textContent = '1x';
             document.getElementById('log-box').innerHTML = '';
-            addLog(`100층 던전 등반 시작! (40F+ 황금 열매 함정 1%)`, '#facc15');
+            addLog('100층 던전 등반 시작!', '#facc15');
             renderAll();
         }
 
