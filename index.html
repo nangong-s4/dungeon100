@@ -19,7 +19,7 @@
 </head>
 <body class="pb-8">
     <header class="sticky top-0 z-30 glass border-b border-slate-700/70">
-        <div class="max-w-6xl mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="max-w-7xl mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
             <div class="flex items-center gap-2">
                 <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-rose-600 flex items-center justify-center text-slate-950 font-black">
                     <i class="fa-solid fa-dungeon"></i>
@@ -59,16 +59,16 @@
         </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-3 pt-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+    <main class="max-w-7xl mx-auto px-3 pt-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
         <section class="lg:col-span-8 space-y-3">
             <div class="glass rounded-2xl p-2.5 relative">
-                <canvas id="dungeonCanvas" width="760" height="350"></canvas>
+                <canvas id="dungeonCanvas" width="760" height="340"></canvas>
 
                 <!-- 3지선다 보상 모달 -->
-                <div id="choice-modal" class="hidden absolute inset-0 bg-slate-950/93 rounded-2xl p-4 flex flex-col justify-center">
-                    <div class="text-center mb-3">
+                <div id="choice-modal" class="hidden absolute inset-0 bg-slate-950/95 rounded-2xl p-3.5 flex flex-col justify-center">
+                    <div class="text-center mb-2.5">
                         <div id="choice-title" class="text-lg sm:text-xl font-black text-amber-300">층 클리어! 보상 3지선다</div>
-                        <div id="choice-sub" class="text-xs text-slate-400">장비 · 무료 강화권(1~3장) · 5티어 패시브 · 꽝 혼합 (단축키 1·2·3)</div>
+                        <div id="choice-sub" class="text-xs text-slate-400">선택 시 예상 스탯 변화(Δ)를 확인하세요 (단축키 1·2·3)</div>
                     </div>
                     <div id="choice-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
                 </div>
@@ -100,11 +100,23 @@
         </section>
 
         <aside class="lg:col-span-4 space-y-3">
+            <!-- 실시간 스테이터스 -->
             <div class="glass rounded-2xl p-3">
-                <h2 class="font-black text-sm text-white mb-2"><i class="fa-solid fa-bolt text-sky-400 mr-1.5"></i>패시브 5티어 현황</h2>
-                <div id="passive-list" class="space-y-1.5 text-xs max-h-64 overflow-y-auto pr-1"></div>
+                <h2 class="font-black text-sm text-white mb-2">
+                    <i class="fa-solid fa-chart-line text-emerald-400 mr-1.5"></i>실시간 스테이터스
+                </h2>
+                <div id="stats-panel" class="grid grid-cols-2 gap-1.5 text-[11px]"></div>
             </div>
 
+            <!-- 패시브 5티어 현황 -->
+            <div class="glass rounded-2xl p-3">
+                <h2 class="font-black text-sm text-white mb-2">
+                    <i class="fa-solid fa-bolt text-sky-400 mr-1.5"></i>패시브 5티어 누적
+                </h2>
+                <div id="passive-list" class="space-y-1.5 text-xs max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- T1~T10 확률 & 고정 분해골드 -->
             <div class="glass rounded-2xl p-3">
                 <h2 class="font-black text-sm text-white mb-2">T1~T10 확률 & 고정 분해골드</h2>
                 <div id="prob-list" class="space-y-1 text-[11px]"></div>
@@ -138,13 +150,13 @@
         ];
 
         const PASSIVES = [
-            { id:'def_amp',   tier:1, tierLabel:'T1', color:'#94a3b8', name:'방어력 증폭', desc:'피해 감소 +12%' },
-            { id:'lifesteal', tier:2, tierLabel:'T2', color:'#4ade80', name:'흡혈',       desc:'타격 피해의 1.2% 체력 회복' },
-            { id:'atk_spd',   tier:3, tierLabel:'T3', color:'#38bdf8', name:'공속',       desc:'공격 속도 +16%' },
-            { id:'crit_rate', tier:4, tierLabel:'T4', color:'#c084fc', name:'크리티컬 확률', desc:'치명타 확률 +10%' },
-            { id:'crit_dmg',  tier:4, tierLabel:'T4', color:'#c084fc', name:'크리티컬 대미지 증가', desc:'치명타 피해 +35%' },
-            { id:'atk_amp',   tier:4, tierLabel:'T4', color:'#c084fc', name:'공격력 증폭', desc:'최종 피해 +20%' },
-            { id:'proc_10x',  tier:5, tierLabel:'T5', color:'#facc15', name:'1% 10배',    desc:'공격 시 10배 피해 (중복당 확률 +2%)' }
+            { id:'def_amp',   tier:1, tierLabel:'T1', color:'#94a3b8', name:'방어력 증폭',          stepLabel:'피해감소 +12%' },
+            { id:'lifesteal', tier:2, tierLabel:'T2', color:'#4ade80', name:'흡혈',                stepLabel:'흡혈 +1.2%' },
+            { id:'atk_spd',   tier:3, tierLabel:'T3', color:'#38bdf8', name:'공속',                stepLabel:'공속 +16%' },
+            { id:'crit_rate', tier:4, tierLabel:'T4', color:'#c084fc', name:'크리티컬 확률',       stepLabel:'치확 +10%' },
+            { id:'crit_dmg',  tier:4, tierLabel:'T4', color:'#c084fc', name:'크리티컬 대미지 증가', stepLabel:'치피 +35%' },
+            { id:'atk_amp',   tier:4, tierLabel:'T4', color:'#c084fc', name:'공격력 증폭',          stepLabel:'증폭 +20%' },
+            { id:'proc_10x',  tier:5, tierLabel:'T5', color:'#facc15', name:'1% 10배',             stepLabel:'10배 확률 +2%' }
         ];
 
         const canvas = document.getElementById('dungeonCanvas');
@@ -235,30 +247,102 @@
             renderAll();
         }
 
-        function getStats() {
-            const wMult = equip.weapon ? TIERS[equip.weapon.tier - 1].mult : 0.6;
-            const aMult = equip.armor  ? TIERS[equip.armor.tier - 1].mult  : 0.6;
-            const rMult = equip.ring   ? TIERS[equip.ring.tier - 1].mult   : 0.6;
-            const uMult = equip.relic  ? TIERS[equip.relic.tier - 1].mult  : 0.6;
+        function computeStats(eqObj, enhObj, pasObj) {
+            const wMult = eqObj.weapon ? TIERS[eqObj.weapon.tier - 1].mult : 0.6;
+            const aMult = eqObj.armor  ? TIERS[eqObj.armor.tier - 1].mult  : 0.6;
+            const rMult = eqObj.ring   ? TIERS[eqObj.ring.tier - 1].mult   : 0.6;
+            const uMult = eqObj.relic  ? TIERS[eqObj.relic.tier - 1].mult  : 0.6;
 
-            const wEnh = Math.pow(1.24, enhLv.weapon || 0);
-            const aEnh = Math.pow(1.18, enhLv.armor  || 0);
-            const rEnh = Math.pow(1.15, enhLv.ring   || 0);
-            const uEnh = Math.pow(1.22, enhLv.relic  || 0);
+            const wEnh = Math.pow(1.24, enhObj.weapon || 0);
+            const aEnh = Math.pow(1.18, enhObj.armor  || 0);
+            const rEnh = Math.pow(1.15, enhObj.ring   || 0);
+            const uEnh = Math.pow(1.22, enhObj.relic  || 0);
 
-            const defAmp = 1 - Math.min(0.75, (passives.def_amp || 0) * 0.12);
-            const lifeSteal = (passives.lifesteal || 0) * 0.012;
-            const aspd = (1.1 + (passives.atk_spd || 0) * 0.16) * (0.9 + (rMult * 0.03) + (rEnh - 1) * 0.25);
-            const critRate = Math.min(1, 0.10 + (passives.crit_rate || 0) * 0.10);
-            const critMult = 1.7 + (passives.crit_dmg || 0) * 0.35;
-            const atkAmp = (1 + (passives.atk_amp || 0) * 0.20) * (0.85 + uMult * 0.06) * uEnh;
+            const defRedPct = Math.min(75, (pasObj.def_amp || 0) * 12);
+            const defAmp = 1 - defRedPct / 100;
+            const lifeStealPct = (pasObj.lifesteal || 0) * 1.2;
+            const lifeSteal = lifeStealPct / 100;
+            const aspd = (1.1 + (pasObj.atk_spd || 0) * 0.16) * (0.9 + (rMult * 0.03) + (rEnh - 1) * 0.25);
+            const critRate = Math.min(1, 0.10 + (pasObj.crit_rate || 0) * 0.10);
+            const critMult = 1.7 + (pasObj.crit_dmg || 0) * 0.35;
 
-            const procStacks = passives.proc_10x || 0;
+            const pasAmpMult = 1 + (pasObj.atk_amp || 0) * 0.20;
+            const relicAmpMult = (0.85 + uMult * 0.06) * uEnh;
+            const totalAmpMult = pasAmpMult * relicAmpMult;
+
+            const procStacks = pasObj.proc_10x || 0;
             const procChance = procStacks > 0 ? Math.min(1, 0.01 + (procStacks - 1) * 0.02) : 0;
 
-            const calcMaxHp = Math.round(120 * aMult * aEnh * (1 + (passives.def_amp || 0) * 0.15));
-            const baseAtk = (24 * wMult * wEnh + 8 * aMult * aEnh + 10 * uMult * uEnh) * atkAmp;
-            return { baseAtk, aspd, critRate, critMult, defAmp, lifeSteal, procChance, calcMaxHp };
+            const calcMaxHp = Math.round(120 * aMult * aEnh * (1 + (pasObj.def_amp || 0) * 0.15));
+            const baseAtk = (24 * wMult * wEnh + 8 * aMult * aEnh + 10 * uMult * uEnh) * totalAmpMult;
+            const dps = baseAtk * aspd;
+
+            return {
+                baseAtk, dps, aspd, critRate, critMult,
+                defAmp, defRedPct, lifeSteal, lifeStealPct,
+                pasAmpMult, relicAmpMult, totalAmpMult,
+                procChance, procStacks, calcMaxHp,
+                wEff: wMult * wEnh, aEff: aMult * aEnh, rEff: rMult * rEnh, uEff: uMult * uEnh
+            };
+        }
+
+        function getStats() {
+            return computeStats(equip, enhLv, passives);
+        }
+
+        function previewChoiceDelta(c) {
+            const curSt = getStats();
+            const simEq = { ...equip };
+            const simPas = { ...passives };
+
+            if (c.kind === 'gear') {
+                const cur = equip[c.slot.key];
+                if (!cur || c.tierObj.tier > cur.tier) {
+                    simEq[c.slot.key] = { ...c.tierObj };
+                } else {
+                    return {
+                        lines: [`분해 골드 +${c.tierObj.salvage.toLocaleString('ko-KR')}G (현재 T${cur.tier} 유지)`],
+                        dpsPct: 0
+                    };
+                }
+            } else if (c.kind === 'passive') {
+                simPas[c.passive.id] = (simPas[c.passive.id] || 0) + 1;
+            } else if (c.kind === 'ticket') {
+                return { lines: [`무료 강화권 보유량 +${c.count}장`], dpsPct: 0 };
+            } else {
+                return { lines: ['스탯 변화 없음'], dpsPct: 0 };
+            }
+
+            const nextSt = computeStats(simEq, enhLv, simPas);
+            const dpsRatio = curSt.dps > 0 ? ((nextSt.dps - curSt.dps) / curSt.dps) * 100 : 0;
+            const lines = [];
+
+            if (c.kind === 'gear') {
+                const oldT = equip[c.slot.key]?.tier || 0;
+                lines.push(`등급 T${oldT || '-'} → T${c.tierObj.tier} (분해시 ${c.tierObj.salvage.toLocaleString('ko-KR')}G)`);
+                lines.push(`DPS ${dpsRatio >= 0 ? '+' : ''}${dpsRatio.toFixed(1)}% · HP ${nextSt.calcMaxHp >= curSt.calcMaxHp ? '+' : ''}${(nextSt.calcMaxHp - curSt.calcMaxHp).toLocaleString('ko-KR')}`);
+            } else if (c.kind === 'passive') {
+                const id = c.passive.id;
+                if (id === 'proc_10x') {
+                    const before = curSt.procChance * 100;
+                    const after = nextSt.procChance * 100;
+                    lines.push(`10배 확률 ${before.toFixed(0)}% → ${after.toFixed(0)}% (배율 10x 고정)`);
+                } else if (id === 'atk_amp') {
+                    lines.push(`증폭 ${curSt.totalAmpMult.toFixed(2)}x → ${nextSt.totalAmpMult.toFixed(2)}x`);
+                } else if (id === 'def_amp') {
+                    lines.push(`피해감소 ${curSt.defRedPct}% → ${nextSt.defRedPct}% · HP +${(nextSt.calcMaxHp - curSt.calcMaxHp).toLocaleString('ko-KR')}`);
+                } else if (id === 'lifesteal') {
+                    lines.push(`흡혈 ${curSt.lifeStealPct.toFixed(1)}% → ${nextSt.lifeStealPct.toFixed(1)}%`);
+                } else if (id === 'atk_spd') {
+                    lines.push(`공속 ${curSt.aspd.toFixed(2)}/s → ${nextSt.aspd.toFixed(2)}/s`);
+                } else if (id === 'crit_rate') {
+                    lines.push(`치확 ${(curSt.critRate*100).toFixed(0)}% → ${(nextSt.critRate*100).toFixed(0)}%`);
+                } else if (id === 'crit_dmg') {
+                    lines.push(`치피 ${(curSt.critMult*100).toFixed(0)}% → ${(nextSt.critMult*100).toFixed(0)}%`);
+                }
+                if (Math.abs(dpsRatio) >= 0.1) lines.push(`DPS ${dpsRatio >= 0 ? '+' : ''}${dpsRatio.toFixed(1)}%`);
+            }
+            return { lines, dpsPct: dpsRatio };
         }
 
         function spawnBurst(x, y, color, count, speed = 170) {
@@ -281,11 +365,11 @@
                 } else if (roll < 0.68) {
                     const pRoll = Math.random();
                     const p = pRoll < 0.06 ? PASSIVES.find(x => x.id === 'proc_10x') : PASSIVES.filter(x => x.tier <= 4)[Math.floor(Math.random() * 6)];
-                    list.push({ kind:'passive', passive:p, color:p.color, title:`[${p.tierLabel}] ${p.name}`, sub:p.desc });
+                    list.push({ kind:'passive', passive:p, color:p.color, title:`[${p.tierLabel}] ${p.name}`, sub:p.stepLabel });
                 } else {
                     const slot = GEAR_SLOTS[Math.floor(Math.random() * GEAR_SLOTS.length)];
                     const t = rollTier();
-                    list.push({ kind:'gear', slot, tierObj:t, color:t.color, title:`T${t.tier} ${t.name} ${slot.label}`, sub:`분해 시 고정 ${t.salvage.toLocaleString('ko-KR')}G` });
+                    list.push({ kind:'gear', slot, tierObj:t, color:t.color, title:`T${t.tier} ${t.name} ${slot.label}`, sub:`배율 ${t.mult}x · 분해 ${t.salvage.toLocaleString('ko-KR')}G` });
                 }
             }
             choices = list;
@@ -295,6 +379,8 @@
             wrap.className = `grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${isTripleDud ? 'shake' : ''}`;
             wrap.innerHTML = list.map((c, idx) => {
                 const tag = c.kind === 'gear' ? `장비 · T${c.tierObj.tier}` : c.kind === 'ticket' ? '강화권' : c.kind === 'passive' ? `패시브 · ${c.passive.tierLabel}` : '꽝';
+                const delta = previewChoiceDelta(c);
+                const deltaHtml = delta.lines.map(l => `<div class="text-[11px] font-mono ${l.includes('+') || l.includes('→ T') ? 'text-emerald-300' : 'text-slate-300'}">${l}</div>`).join('');
                 return `<button onclick="pickChoice(${idx})" class="text-left rounded-xl p-3 bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-400 transition flex flex-col justify-between gap-2 ${c.tierObj?.tier === 10 ? 't10-glow' : ''}">
                     <div>
                         <div class="flex items-center justify-between text-[11px] mb-1">
@@ -302,9 +388,10 @@
                             <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">[${idx + 1}]</span>
                         </div>
                         <div class="font-black text-white text-sm">${c.title}</div>
-                        <div class="text-xs text-slate-400 mt-1">${c.sub}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${c.sub}</div>
+                        <div class="mt-2 pt-1.5 border-t border-slate-800 space-y-0.5">${deltaHtml}</div>
                     </div>
-                    <div class="text-[11px] text-amber-300 font-bold">선택</div>
+                    <div class="text-[11px] text-amber-300 font-bold">선택하기</div>
                 </button>`;
             }).join('');
             document.getElementById('choice-modal').classList.remove('hidden');
@@ -349,7 +436,6 @@
                 if (e.x < 0) e.x = canvas.width;
                 if (e.y < 0) e.y = canvas.height;
             }
-
             if (paused || waitingChoice || finished) return;
             timer -= dt;
             const st = getStats();
@@ -361,8 +447,7 @@
 
             atkCd -= dt * st.aspd;
             if (atkCd <= 0 && mob.hp > 0) {
-                atkCd = 1;
-                heroDash = 1;
+                atkCd = 1; heroDash = 1;
                 const isCrit = Math.random() < st.critRate;
                 let dmg = st.baseAtk * (isCrit ? st.critMult : 1);
                 let is10x = false;
@@ -383,14 +468,11 @@
                     hp = Math.min(maxHp, hp + heal);
                     spawnBurst(190, 195, '#4ade80', 4, 80);
                 }
-
                 floats.push({
-                    x: mobX + (Math.random() * 44 - 22),
-                    y: 120,
+                    x: mobX + (Math.random() * 44 - 22), y: 120,
                     text: is10x ? `10배! ${dmg.toLocaleString('ko-KR')}` : `${dmg.toLocaleString('ko-KR')}${isCrit ? '!' : ''}`,
                     color: is10x ? '#facc15' : isCrit ? '#fb7185' : '#f8fafc',
-                    life: 0.85,
-                    big: is10x || isCrit
+                    life: 0.85, big: is10x || isCrit
                 });
             }
 
@@ -443,36 +525,27 @@
 
         function draw() {
             ctx.save();
-            if (screenShake > 0.3) {
-                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
-            }
+            if (screenShake > 0.3) ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
             ctx.clearRect(-20, -20, canvas.width + 40, canvas.height + 40);
 
-            // 배경 그라데이션 (보스층 붉은 톤)
             const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
             if (mob.isBoss) { grad.addColorStop(0, '#2a0915'); grad.addColorStop(1, '#090d16'); }
             else { grad.addColorStop(0, '#111827'); grad.addColorStop(1, '#060913'); }
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // 엠버 파티클
             for (const e of embers) {
                 ctx.fillStyle = `rgba(251, 191, 36, ${e.a})`;
                 ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
             }
 
-            // 바닥 & 스크롤 타일
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 245, canvas.width, 105);
-            ctx.strokeStyle = '#1e293b';
-            ctx.lineWidth = 1;
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 240, canvas.width, 100);
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
             for (let x = -bgScroll; x < canvas.width; x += 48) {
-                ctx.beginPath(); ctx.moveTo(x, 245); ctx.lineTo(x - 16, canvas.height); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x, 240); ctx.lineTo(x - 16, canvas.height); ctx.stroke();
             }
 
-            // 모험가 (무기 티어 오라 + 돌진)
-            const hx = 190 + heroDash * 165;
-            const hy = 200;
+            const hx = 190 + heroDash * 165, hy = 195;
             const wTier = equip.weapon ? equip.weapon.tier : 1;
             const wColor = equip.weapon ? equip.weapon.color : '#38bdf8';
             if (wTier >= 6) {
@@ -480,16 +553,12 @@
                 ctx.beginPath(); ctx.arc(hx, hy, 46 + Math.sin(performance.now() * 0.01) * 4, 0, Math.PI * 2); ctx.stroke();
                 ctx.globalAlpha = 1;
             }
-            ctx.fillStyle = '#38bdf8';
-            ctx.beginPath(); ctx.arc(hx, hy, 34, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(hx, hy, 34, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = wColor; ctx.lineWidth = 3; ctx.stroke();
             ctx.fillStyle = '#0f172a'; ctx.font = '900 13px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
             ctx.fillText('모험가', hx, hy + 5);
 
-            // 몬스터
-            const mx = 565 + mobKnock;
-            const my = 200;
-            const mr = mob.isBoss ? 54 : 38;
+            const mx = 565 + mobKnock, my = 195, mr = mob.isBoss ? 54 : 38;
             if (mob.isBoss) {
                 ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)'; ctx.lineWidth = 3;
                 ctx.beginPath(); ctx.arc(mx, my, mr + 10 + Math.sin(performance.now() * 0.012) * 5, 0, Math.PI * 2); ctx.stroke();
@@ -499,29 +568,21 @@
             ctx.fillStyle = '#090d16'; ctx.font = '900 12px "Noto Sans KR", sans-serif';
             ctx.fillText(mob.isBoss ? 'BOSS' : 'MOB', mx, my + 4);
 
-            // 10배 광역 충격파
             if (procFlash > 0) {
-                ctx.strokeStyle = `rgba(250, 204, 21, ${procFlash})`;
-                ctx.lineWidth = 8;
+                ctx.strokeStyle = `rgba(250, 204, 21, ${procFlash})`; ctx.lineWidth = 8;
                 ctx.beginPath(); ctx.arc(mx, my, mr + (1 - procFlash) * 140, 0, Math.PI * 2); ctx.stroke();
             }
-
-            // 검격 슬래시
             for (const s of slashes) {
                 ctx.save(); ctx.translate(s.x, s.y); ctx.scale(s.scale, s.scale);
                 ctx.strokeStyle = s.color; ctx.globalAlpha = Math.max(0, s.life / 0.22); ctx.lineWidth = 5;
-                ctx.beginPath(); ctx.arc(0, 0, 36, -1.1, 1.1); ctx.stroke();
-                ctx.restore();
+                ctx.beginPath(); ctx.arc(0, 0, 36, -1.1, 1.1); ctx.stroke(); ctx.restore();
             }
-
-            // 파티클
             for (const p of particles) {
                 ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life / 0.7);
                 ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
             }
             ctx.globalAlpha = 1;
 
-            // HP 바
             const bw = 240, bx = 565 - bw / 2, by = my - mr - 30;
             ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by, bw, 11);
             ctx.fillStyle = mob.isBoss ? '#facc15' : '#ef4444';
@@ -529,7 +590,6 @@
             ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
             ctx.fillText(`${mob.name} · ${Math.max(0, mob.hp).toLocaleString('ko-KR')}`, 565, by - 7);
 
-            // 데미지 팝업
             for (const f of floats) {
                 ctx.font = f.big ? '900 18px "Noto Sans KR", sans-serif' : '800 14px "Noto Sans KR", sans-serif';
                 ctx.fillStyle = f.color; ctx.globalAlpha = Math.max(0, f.life / 0.85);
@@ -544,7 +604,7 @@
             document.getElementById('ui-timer').textContent = Math.max(0, timer).toFixed(1);
             document.getElementById('ui-hp').textContent = Math.ceil(hp).toLocaleString('ko-KR');
             document.getElementById('ui-maxhp').textContent = maxHp.toLocaleString('ko-KR');
-            document.getElementById('ui-dps').textContent = Math.round(st.baseAtk * st.aspd).toLocaleString('ko-KR');
+            document.getElementById('ui-dps').textContent = Math.round(st.dps).toLocaleString('ko-KR');
             document.getElementById('ui-gold').textContent = Math.floor(gold).toLocaleString('ko-KR');
             document.getElementById('ui-tickets').textContent = tickets;
         }
@@ -552,14 +612,33 @@
         function renderAll() {
             const st = getStats();
             renderHUD(st);
+
+            const statRows = [
+                ['공격력(ATK)', Math.round(st.baseAtk).toLocaleString('ko-KR'), 'text-rose-300'],
+                ['최종 증폭', `${st.totalAmpMult.toFixed(2)}x`, 'text-amber-300'],
+                ['공격 속도', `${st.aspd.toFixed(2)}/s`, 'text-sky-300'],
+                ['피해 감소', `${st.defRedPct}%`, 'text-emerald-300'],
+                ['치명타 확률', `${(st.critRate * 100).toFixed(0)}%`, 'text-purple-300'],
+                ['치명타 배율', `${(st.critMult * 100).toFixed(0)}%`, 'text-fuchsia-300'],
+                ['흡혈 비율', `${st.lifeStealPct.toFixed(1)}%`, 'text-lime-300'],
+                ['10배 확률', `${(st.procChance * 100).toFixed(0)}%`, 'text-yellow-300']
+            ];
+            document.getElementById('stats-panel').innerHTML = statRows.map(([k, v, cls]) =>
+                `<div class="flex justify-between items-center px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+                    <span class="text-slate-400">${k}</span>
+                    <span class="font-mono font-bold ${cls}">${v}</span>
+                </div>`
+            ).join('');
+
             document.getElementById('gear-slots').innerHTML = GEAR_SLOTS.map(s => {
                 const it = equip[s.key];
                 const lv = enhLv[s.key] || 0;
                 const cost = getEnhanceCost(lv);
+                const eff = s.key === 'weapon' ? st.wEff : s.key === 'armor' ? st.aEff : s.key === 'ring' ? st.rEff : st.uEff;
                 return `<div class="rounded-xl p-2.5 bg-slate-900/90 border ${it?.tier === 10 ? 't10-glow' : ''}" style="border-color:${it ? it.color : '#334155'}">
                     <div class="flex items-center justify-between">
                         <span class="font-bold text-white">${s.icon} ${s.label} <span class="text-amber-300 font-mono">+${lv}</span></span>
-                        <span class="text-[10px] text-slate-400">${s.stat}</span>
+                        <span class="text-[10px] font-mono text-emerald-300">효율 ${eff.toFixed(2)}x</span>
                     </div>
                     <div class="font-black mt-1 truncate" style="color:${it ? it.color : '#64748b'}">${it ? it.name : '미장착'}</div>
                     <div class="flex gap-1.5 mt-2">
@@ -573,9 +652,16 @@
             document.getElementById('passive-list').innerHTML = pEntries.length
                 ? pEntries.map(p => {
                     const lv = passives[p.id];
-                    const extra = p.id === 'proc_10x' ? ` · 확률 ${Math.min(100, 1 + (lv - 1) * 2)}%` : '';
+                    let detail = '';
+                    if (p.id === 'def_amp') detail = ` · 감면 ${Math.min(75, lv * 12)}%`;
+                    if (p.id === 'lifesteal') detail = ` · ${(lv * 1.2).toFixed(1)}%`;
+                    if (p.id === 'atk_spd') detail = ` · +${lv * 16}%`;
+                    if (p.id === 'crit_rate') detail = ` · +${lv * 10}%`;
+                    if (p.id === 'crit_dmg') detail = ` · +${lv * 35}%`;
+                    if (p.id === 'atk_amp') detail = ` · +${lv * 20}%`;
+                    if (p.id === 'proc_10x') detail = ` · 확률 ${Math.min(100, 1 + (lv - 1) * 2)}%`;
                     return `<div class="flex justify-between items-center px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
-                        <span class="font-bold" style="color:${p.color}">${p.tierLabel} ${p.name}${extra}</span>
+                        <span class="font-bold" style="color:${p.color}">${p.tierLabel} ${p.name}${detail}</span>
                         <span class="font-mono text-white">Lv.${lv}</span>
                     </div>`;
                 }).join('')
