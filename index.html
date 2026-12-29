@@ -44,7 +44,7 @@
                     DPS <span id="ui-dps">0</span>
                 </div>
                 <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-500/40 font-bold text-amber-300">
-                    <i class="fa-solid fa-coins mr-1"></i><span id="ui-gold">120</span>G
+                    <i class="fa-solid fa-coins mr-1"></i><span id="ui-gold">180</span>G
                 </div>
                 <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-teal-500/40 font-bold text-teal-300">
                     <i class="fa-solid fa-ticket mr-1"></i><span id="ui-tickets">0</span>장
@@ -190,14 +190,17 @@
 
         function getMobForFloor(f) {
             const isBoss = f % 10 === 0;
-            const scale = Math.pow(1.135, f - 1) * (f >= 50 ? Math.pow(1.06, f - 50) : 1);
-            const mhp = Math.round(140 * scale * (f === 100 ? 12 : isBoss ? 3.5 : 1));
+            // 1~5층 구간은 부드럽게 시작하고 고층에서 가속
+            const earlyEase = f <= 5 ? 0.72 + (f - 1) * 0.07 : 1.0;
+            const scale = Math.pow(1.135, f - 1) * (f >= 50 ? Math.pow(1.06, f - 50) : 1) * earlyEase;
+            const mhp = Math.round(115 * scale * (f === 100 ? 12 : isBoss ? 3.2 : 1));
+            const atkScale = f <= 5 ? 0.65 + (f - 1) * 0.0875 : 1.0;
             return {
                 name: f === 100 ? '최종 군주 에테르' : isBoss ? `${f}층 수호자` : `${f}층 마물`,
                 isBoss,
                 hp: mhp,
                 maxHp: mhp,
-                atk: Math.round(9 * scale * (isBoss ? 1.6 : 1))
+                atk: Math.round(7.5 * Math.pow(1.12, f - 1) * atkScale * (isBoss ? 1.5 : 1))
             };
         }
 
@@ -210,12 +213,12 @@
             while (box.children.length > 50) box.lastElementChild.remove();
         }
 
-        function getEnhanceCost(lv) { return Math.round(35 * Math.pow(1.52, lv)); }
+        function getEnhanceCost(lv) { return Math.round(30 * Math.pow(1.48, lv)); }
         function getEnhanceRates(lv) {
-            if (lv <= 2) return { ok: 0.78, keep: 0.16, down: 0.06, reset: 0.00 };
-            if (lv <= 5) return { ok: 0.56, keep: 0.22, down: 0.16, reset: 0.06 };
-            if (lv <= 8) return { ok: 0.34, keep: 0.24, down: 0.24, reset: 0.18 };
-            return { ok: 0.16, keep: 0.22, down: 0.28, reset: 0.34 };
+            if (lv <= 2) return { ok: 0.80, keep: 0.15, down: 0.05, reset: 0.00 };
+            if (lv <= 5) return { ok: 0.58, keep: 0.22, down: 0.14, reset: 0.06 };
+            if (lv <= 8) return { ok: 0.36, keep: 0.24, down: 0.23, reset: 0.17 };
+            return { ok: 0.18, keep: 0.22, down: 0.28, reset: 0.32 };
         }
 
         function enhanceSlot(slotKey, useTicket) {
@@ -248,33 +251,33 @@
         }
 
         function computeStats(eqObj, enhObj, pasObj) {
-            const wMult = eqObj.weapon ? TIERS[eqObj.weapon.tier - 1].mult : 0.6;
-            const aMult = eqObj.armor  ? TIERS[eqObj.armor.tier - 1].mult  : 0.6;
-            const rMult = eqObj.ring   ? TIERS[eqObj.ring.tier - 1].mult   : 0.6;
-            const uMult = eqObj.relic  ? TIERS[eqObj.relic.tier - 1].mult  : 0.6;
+            const wMult = eqObj.weapon ? TIERS[eqObj.weapon.tier - 1].mult : 1.0;
+            const aMult = eqObj.armor  ? TIERS[eqObj.armor.tier - 1].mult  : 1.0;
+            const rMult = eqObj.ring   ? TIERS[eqObj.ring.tier - 1].mult   : 1.0;
+            const uMult = eqObj.relic  ? TIERS[eqObj.relic.tier - 1].mult  : 1.0;
 
-            const wEnh = Math.pow(1.24, enhObj.weapon || 0);
-            const aEnh = Math.pow(1.18, enhObj.armor  || 0);
-            const rEnh = Math.pow(1.15, enhObj.ring   || 0);
-            const uEnh = Math.pow(1.22, enhObj.relic  || 0);
+            const wEnh = Math.pow(1.25, enhObj.weapon || 0);
+            const aEnh = Math.pow(1.20, enhObj.armor  || 0);
+            const rEnh = Math.pow(1.16, enhObj.ring   || 0);
+            const uEnh = Math.pow(1.24, enhObj.relic  || 0);
 
             const defRedPct = Math.min(75, (pasObj.def_amp || 0) * 12);
             const defAmp = 1 - defRedPct / 100;
             const lifeStealPct = (pasObj.lifesteal || 0) * 1.2;
             const lifeSteal = lifeStealPct / 100;
-            const aspd = (1.1 + (pasObj.atk_spd || 0) * 0.16) * (0.9 + (rMult * 0.03) + (rEnh - 1) * 0.25);
-            const critRate = Math.min(1, 0.10 + (pasObj.crit_rate || 0) * 0.10);
-            const critMult = 1.7 + (pasObj.crit_dmg || 0) * 0.35;
+            const aspd = (1.35 + (pasObj.atk_spd || 0) * 0.16) * (0.95 + (rMult * 0.03) + (rEnh - 1) * 0.25);
+            const critRate = Math.min(1, 0.15 + (pasObj.crit_rate || 0) * 0.10);
+            const critMult = 1.85 + (pasObj.crit_dmg || 0) * 0.35;
 
             const pasAmpMult = 1 + (pasObj.atk_amp || 0) * 0.20;
-            const relicAmpMult = (0.85 + uMult * 0.06) * uEnh;
+            const relicAmpMult = (1.0 + uMult * 0.06) * uEnh;
             const totalAmpMult = pasAmpMult * relicAmpMult;
 
             const procStacks = pasObj.proc_10x || 0;
             const procChance = procStacks > 0 ? Math.min(1, 0.01 + (procStacks - 1) * 0.02) : 0;
 
-            const calcMaxHp = Math.round(120 * aMult * aEnh * (1 + (pasObj.def_amp || 0) * 0.15));
-            const baseAtk = (24 * wMult * wEnh + 8 * aMult * aEnh + 10 * uMult * uEnh) * totalAmpMult;
+            const calcMaxHp = Math.round(220 * aMult * aEnh * (1 + (pasObj.def_amp || 0) * 0.15));
+            const baseAtk = (36 * wMult * wEnh + 12 * aMult * aEnh + 14 * uMult * uEnh) * totalAmpMult;
             const dps = baseAtk * aspd;
 
             return {
@@ -425,7 +428,7 @@
                 return;
             }
             floor += 1; timer = FLOOR_TIME; mob = getMobForFloor(floor);
-            const st = getStats(); maxHp = st.calcMaxHp; hp = Math.min(maxHp, hp + Math.round(maxHp * 0.15));
+            const st = getStats(); maxHp = st.calcMaxHp; hp = Math.min(maxHp, hp + Math.round(maxHp * 0.25));
             renderAll();
         }
 
@@ -478,7 +481,7 @@
 
             mobAtkCd -= dt;
             if (mobAtkCd <= 0 && mob.hp > 0) {
-                mobAtkCd = 1.4;
+                mobAtkCd = 1.65;
                 const taken = Math.max(1, Math.round(mob.atk * st.defAmp));
                 hp -= taken;
                 screenShake = Math.max(screenShake, mob.isBoss ? 9 : 4);
@@ -494,7 +497,7 @@
             }
 
             if (mob.hp <= 0) {
-                const reward = 20 + floor * 3 + (mob.isBoss ? 120 : 0);
+                const reward = 35 + floor * 5 + (mob.isBoss ? 140 : 0);
                 gold += reward;
                 spawnBurst(mobX, 195, mob.isBoss ? '#facc15' : '#fb923c', 22, 210);
                 addLog(`${mob.name} 처치! +${reward}G`, '#4ade80');
@@ -673,17 +676,17 @@
 
         function resetRun() {
             floor = 1; timer = FLOOR_TIME; speedIdx = 0; paused = false; waitingChoice = false; finished = false;
-            gold = 120; tickets = 0; equip = {}; enhLv = { weapon:0, armor:0, ring:0, relic:0 }; passives = {}; choices = [];
+            gold = 180; tickets = 0; equip = {}; enhLv = { weapon:0, armor:0, ring:0, relic:0 }; passives = {}; choices = [];
             mob = getMobForFloor(1);
             const st = getStats(); maxHp = st.calcMaxHp; hp = maxHp;
-            atkCd = 0; mobAtkCd = 1.4; hitFlash = 0; procFlash = 0; screenShake = 0; heroDash = 0; mobKnock = 0; bgScroll = 0;
+            atkCd = 0; mobAtkCd = 1.65; hitFlash = 0; procFlash = 0; screenShake = 0; heroDash = 0; mobKnock = 0; bgScroll = 0;
             slashes = []; particles = []; floats = []; initEmbers();
             document.getElementById('choice-modal').classList.add('hidden');
             document.getElementById('end-modal').classList.add('hidden');
             document.getElementById('btn-pause').textContent = '일시정지';
             document.getElementById('btn-speed').textContent = '1x';
             document.getElementById('log-box').innerHTML = '';
-            addLog('100층 던전 등반 시작!', '#facc15');
+            addLog('100층 던전 등반 시작! (초반 밸런스 상향 적용)', '#facc15');
             renderAll();
         }
 
